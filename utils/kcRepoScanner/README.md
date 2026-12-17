@@ -134,6 +134,8 @@ This repository can publish `kcRepoScanner` to GitHub Container Registry as:
 docker pull ghcr.io/caseylabs/kcutils/kcreposcanner:latest
 ```
 
+Publishing is manual: run the `kcRepoScanner Docker` workflow from the Actions tab on `main`. Merging a PR, including an auto-merged Dependabot update, only builds the image to check it.
+
 You can also run that image directly if it has already been published:
 
 ```sh
