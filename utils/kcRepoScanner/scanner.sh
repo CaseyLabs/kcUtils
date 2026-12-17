@@ -343,7 +343,18 @@ run_trivy_scan() {
 run_actionlint_scan() {
 	printf '\n==> Workflow lint (actionlint)\n'
 	if [ "$run_actionlint" = true ]; then
-		find "$target/.github/workflows" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -exec actionlint -pyflakes= {} + || actionlint_status=$?
+		# actionlint does not know every current GitHub-hosted runner label yet.
+		# A repository with its own .github/actionlint.yaml keeps it; otherwise
+		# use a default config that only adds those labels.
+		actionlint_config_args=
+		if [ ! -f "$target/.github/actionlint.yaml" ] && [ ! -f "$target/.github/actionlint.yml" ]; then
+			actionlint_default_config=$(mktemp)
+			printf '%s\n' 'self-hosted-runner:' '  labels:' '    - ubuntu-26.04' '    - ubuntu-26.04-arm' >"$actionlint_default_config"
+			actionlint_config_args="-config-file $actionlint_default_config"
+		fi
+		# shellcheck disable=SC2086 # actionlint_config_args is empty or two words.
+		find "$target/.github/workflows" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -exec actionlint $actionlint_config_args -pyflakes= {} + || actionlint_status=$?
+		[ -z "${actionlint_default_config:-}" ] || rm -f "$actionlint_default_config"
 	else
 		printf 'skipped: no GitHub Actions workflow files detected\n'
 	fi
